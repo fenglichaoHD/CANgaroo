@@ -29,9 +29,13 @@
 #include <QDockWidget>
 #include <QStatusBar>
 #include <QDomDocument>
+#include <QColor>
 #include <QPalette>
+#include <QStyle>
 #include <QStyleHints>
 #include <QPainter>
+#include <QPixmap>
+#include <QRectF>
 #include <QSvgRenderer>
 #include <QActionGroup>
 #include <QEvent>
@@ -360,7 +364,7 @@ void MainWindow::initAppearance()
 
 void MainWindow::applyCurrentTheme()
 {
-    const bool nativeStyling = settings.value("ui/nativeStyling", true).toBool();
+    const bool nativeStyling = settings.value("ui/nativeStyling", false).toBool();
 
     // In native mode the dark/light decision must follow the active style's
     // palette (e.g. choosing the "adwaita-dark" style), so the app's content
@@ -441,7 +445,6 @@ void MainWindow::applyActionIcons()
     setIcon(ui->actionSetup,              "preferences-other");
     setIcon(ui->actionHardware,           "drive-harddisk-usb");
     setIcon(ui->actionAbout,              "help-about");
-    setIcon(ui->action_TraceClear,        "edit-clear");
     setIcon(ui->actionSave_Trace_to_file, "document-save");
 
     if (_btnOpenGraph)
@@ -454,14 +457,14 @@ void MainWindow::applyControlButtonStyles()
     // so they survive native styling, where the global stylesheet is empty.
     ui->btnStartMeasurement->setStyleSheet(
         "QPushButton { background-color: #2e7d32; color: white; border: none;"
-        " border-radius: 12px; padding: 5px 15px; font-weight: bold; }"
+        " border-radius: 6px; padding: 7px 15px; font-weight: 600; }"
         "QPushButton:hover { background-color: #388e3c; }"
         "QPushButton:pressed { background-color: #1b5e20; }"
         "QPushButton:disabled { background-color: #88b98a; }");
 
     ui->btnStopMeasurement->setStyleSheet(
         "QPushButton { background-color: #c62828; color: white; border: none;"
-        " border-radius: 12px; padding: 5px 15px; font-weight: bold; }"
+        " border-radius: 6px; padding: 7px 15px; font-weight: 600; }"
         "QPushButton:hover { background-color: #d32f2f; }"
         "QPushButton:pressed { background-color: #8e1c1c; }"
         "QPushButton:disabled { background-color: #d99a9a; }");
@@ -571,6 +574,24 @@ void MainWindow::updateMeasurementActions()
     ui->btnStopMeasurement->setEnabled(running);
 }
 
+static QIcon makeRecordIcon(const QColor &color)
+{
+    QPixmap pixmap(16, 16);
+    pixmap.fill(Qt::transparent);
+    {
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        painter.drawEllipse(QRectF(3, 3, 10, 10));
+    }
+
+    QIcon icon;
+    icon.addPixmap(pixmap, QIcon::Normal, QIcon::Off);
+    icon.addPixmap(pixmap, QIcon::Normal, QIcon::On);
+    return icon;
+}
+
 static RecordingConfig loadRecordingConfig(QSettings &settings)
 {
     const RecordingConfig defaults;
@@ -610,7 +631,7 @@ void MainWindow::initRecording()
     _actionRecord->setShortcut(QKeySequence(QStringLiteral("Ctrl+R")));
     _actionRecord->setIconText(tr("Record"));
     _actionRecord->setToolTip(tr("Continuously record all traffic to a file (Ctrl+R)"));
-    _actionRecord->setIcon(QIcon::fromTheme(QStringLiteral("media-record")));
+    _actionRecord->setIcon(makeRecordIcon(QColor(QStringLiteral("#c62828"))));
 
     auto *actionRecordOptions = new QAction(tr("Recording &Options..."), this);
     auto *actionOpenFolder = new QAction(tr("Open Recording &Folder"), this);
@@ -629,9 +650,8 @@ void MainWindow::initRecording()
     _btnRecord->setPopupMode(QToolButton::MenuButtonPopup);
     _btnRecord->setMenu(recordMenu);
     _btnRecord->setCursor(Qt::PointingHandCursor);
-    _btnRecord->setStyleSheet(QStringLiteral(
-        "QToolButton:checked { background-color: #c62828; color: white; font-weight: bold;"
-        " border: none; border-radius: 4px; padding: 3px 6px; }"));
+    _btnRecord->setObjectName(QStringLiteral("recordButton"));
+    _btnRecord->setIconSize(QSize(16, 16));
 
     _recordStatusLabel = new QLabel(this);
     _recordStatusLabel->setVisible(false);
@@ -689,8 +709,18 @@ void MainWindow::showRecordingDialog()
 void MainWindow::updateRecordingStatus()
 {
     const TraceRecorder *recorder = backend().getTraceRecorder();
+    const bool recording = recorder->isRecording();
+    if (_btnRecord->property("recording").toBool() != recording)
+    {
+        _btnRecord->setProperty("recording", recording);
+        _actionRecord->setIcon(makeRecordIcon(recording ? QColor(Qt::white)
+                                                        : QColor(QStringLiteral("#c62828"))));
+        _btnRecord->style()->unpolish(_btnRecord);
+        _btnRecord->style()->polish(_btnRecord);
+        _btnRecord->update();
+    }
 
-    if (recorder->isRecording())
+    if (recording)
     {
         const qint64 secs = std::max<qint64>(0, recorder->recordingStartTime().secsTo(QDateTime::currentDateTime()));
         const QString elapsed = QStringLiteral("%1:%2:%3")
@@ -1482,12 +1512,6 @@ void MainWindow::saveTraceToFile()
     file.close();
 }
 
-void MainWindow::on_action_TraceClear_triggered()
-{
-    backend().clearTrace();
-    backend().clearLog();
-}
-
 void MainWindow::on_action_WorkspaceSave_triggered()
 {
     saveWorkspace();
@@ -1595,7 +1619,7 @@ void MainWindow::showSettingsDialog()
     const bool styleChanged = newTheme.compare(currentTheme, Qt::CaseInsensitive) != 0;
 
     const bool newNativeStyling = dlg.nativeStylingEnabled();
-    const bool nativeStylingChanged = newNativeStyling != settings.value("ui/nativeStyling", true).toBool();
+    const bool nativeStylingChanged = newNativeStyling != settings.value("ui/nativeStyling", false).toBool();
 
     if (styleChanged)
     {

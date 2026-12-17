@@ -45,6 +45,7 @@ public:
 
     unsigned getBitrate() override;
     uint32_t getCapabilities() override;
+    uint32_t getCanClockFrequency() override;
 
     void open() override;
     bool isOpen() override;
@@ -71,6 +72,16 @@ private:
     bool        _isOpen;
     QString     _name;
     unsigned    _bitrate;
+    unsigned    _fdBitrate;
+    unsigned    _samplePoint;
+    unsigned    _fdSamplePoint;
+    bool        _isCanFD;
+    unsigned    _sjw{1};
+    unsigned    _fdSjw{1};
+    bool        _isCustomBitrate{false};
+    bool        _isCustomFdBitrate{false};
+    uint32_t    _customBitrate{0};
+    uint32_t    _customFdBitrate{0};
     uint64_t    _channelOpenTime_us{0};
 
     struct {

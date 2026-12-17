@@ -49,14 +49,30 @@ include($$PWD/window/window.pri)
 include($$PWD/helpers/helpers.pri)
 
 
-PKGCONFIG += python3-embed
-unix:INCLUDEPATH += /usr/include/pybind11
+unix:PKGCONFIG += python3-embed
 win32 {
+    # Windows has no pkg-config / python3-embed.pc: query the interpreter
+    # directly for headers, the import library and pybind11.
+    # "python3" is often the Microsoft Store stub that outputs nothing:
+    # fall back to "python" when it does not answer.
     # Escaped quotes: qmake strips plain ones, and the shell then splits the
     # Python snippet at its spaces ("import" alone, a SyntaxError).
-    PYBIND11_INCLUDE = $$system("python3 -c \"import pybind11; print(pybind11.get_include())\"")
-    isEmpty(PYBIND11_INCLUDE): warning("pybind11 include directory not found (python3 -c 'import pybind11')")
-    INCLUDEPATH += $$PYBIND11_INCLUDE
+    PYEXE = $$system("python3 -c \"import sys; print(sys.executable)\"")
+    isEmpty(PYEXE) {
+        PYEXE = python
+        message(python3 not usable on PATH, falling back to python)
+    }
+    PY_SANITY = $$system("$${PYEXE} -c \"print('ok')\"")
+    isEmpty(PY_SANITY): error("no usable python on PATH: install Python 3 with development files and add it to PATH")
+    PY_VERSION = $$system("$${PYEXE} -c \"import sys; print('%d%d' % sys.version_info[:2])\"")
+    PY_INCLUDE = $$system("$${PYEXE} -c \"import sysconfig; print(sysconfig.get_paths()['include'].replace(chr(92),'/'))\"")
+    PY_LIBDIR  = $$system("$${PYEXE} -c \"import sys, os; print(os.path.join(sys.prefix, 'libs').replace(chr(92),'/'))\"")
+    PYBIND11_INCLUDE = $$system("$${PYEXE} -c \"import pybind11; print(pybind11.get_include().replace(chr(92),'/'))\"")
+    isEmpty(PY_VERSION)|isEmpty(PY_INCLUDE)|isEmpty(PY_LIBDIR): error("python ($${PYEXE}) found but development files missing")
+    isEmpty(PYBIND11_INCLUDE): error("pybind11 not found: run '$${PYEXE} -m pip install pybind11'")
+    message(Python $${PY_VERSION} ($${PYEXE}): include=$${PY_INCLUDE} libs=$${PY_LIBDIR})
+    INCLUDEPATH += $$PY_INCLUDE $$PYBIND11_INCLUDE
+    LIBS += -L$$PY_LIBDIR -lpython$$PY_VERSION
 }
 
 unix:PKGCONFIG += libnl-3.0
@@ -95,9 +111,11 @@ kvaser {
     include($$PWD/driver/KvaserDriver/KvaserDriver.pri)
 }
 
-# Vector CAN driver — always enabled via Qt serialbus.
+# Pass CONFIG+=vectorcan to enable the Vector CAN driver.
 # Requires the Vector XL Driver Library installed on the target machine at runtime.
-include($$PWD/driver/VectorDriver/VectorDriver.pri)
+vectorcan {
+    include($$PWD/driver/VectorDriver/VectorDriver.pri)
+}
 
 # TinyCAN driver — always enabled via Qt serialbus.
 # Requires the TinyCAN driver/library installed on the target machine at runtime.

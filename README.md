@@ -14,7 +14,7 @@
 | **SocketCAN** | ✅ | — | Any kernel CAN interface (`can0`, `vcan0`, …) |
 | **PEAK PCAN** | ✅ | ✅ | PCAN-USB, PCAN-USB Pro, PCAN-PCIe, … via PCAN-Basic SDK (`CONFIG+=peakcan`) |
 | **Kvaser** | ✅ | ✅ | USB/CAN Leaf and other Kvaser devices via CANlib SDK (`CONFIG+=kvaser`) |
-| **Vector** | — | ✅ | VN-series and other Vector devices via Qt serialbus (XL Driver Library required at runtime), CAN FD supported |
+| **Vector** (`CONFIG+=vectorcan`) | — | ✅ | VN-series and other Vector devices via Qt serialbus (XL Driver Library required at runtime), CAN FD supported |
 | **TinyCAN** | ✅ | ✅ | TinyCAN USB adapters via Qt serialbus (enable in Measurement > Driver menu) |
 | **Candlelight / CANable / CANnectivity** | ✅ | ✅ | CANable (Candlelight firmware), MKS CANable, cantact, CANnectivity, and other gs_usb devices. Multi-channel devices supported. CAN FD supported. |
 | **SLCAN** | ✅ | ✅ | CANable 1 / 2 (SLCAN firmware), ElmueSoft CANable 2.5 Slcan firmware, WeAct Studio USB2CAN(FD); detected by USB ID |
@@ -150,9 +150,9 @@ windeployqt --release cangaroo.exe
   2. Build with `qmake CONFIG+=kvaser CANLIB_DIR="C:/path/to/Kvaser/Canlib"`.
   3. Place `canlib32.dll` (from `Canlib/Bin/`) next to the built `.exe`.
 
-**Vector** (always enabled) — Windows only:
+**Vector** (`CONFIG+=vectorcan`) — Windows only:
   * Install the [Vector XL Driver Library](https://www.vector.com/int/en/products/products-a-z/libraries-drivers/xl-driver-library/) on the target machine.
-  * No build-time SDK needed — Qt's `serialbus` module handles the integration.
+  * Build with `qmake CONFIG+=vectorcan` (or add `vectorcan` to the Qt Creator qmake arguments). No build-time SDK is needed — Qt's `serialbus` module handles the integration.
 
 **TinyCAN** (toggle in Measurement > Driver menu) — Linux and Windows:
   * Install the [TinyCAN](https://www.mhs-elektronik.de/) driver/library on the target machine.

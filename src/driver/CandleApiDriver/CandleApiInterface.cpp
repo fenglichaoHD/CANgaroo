@@ -307,7 +307,9 @@ uint32_t CandleApiInterface::getCapabilities()
 
         if (caps.feature & CANDLE_FEATURE_FD) {
             retval |= BusInterface::capability_canfd;
+            retval |= BusInterface::capability_custom_canfd_bitrate;
         }
+        retval |= BusInterface::capability_custom_bitrate;
 
         if (caps.feature & (CANDLE_FEATURE_AUTO_RESTART | CANDLE_FEATURE_BUS_OFF_RECOVERY)) {
             retval |= BusInterface::capability_auto_restart;
@@ -328,6 +330,15 @@ uint32_t CandleApiInterface::getCapabilities()
     }
 }
 
+uint32_t CandleApiInterface::getCanClockFrequency()
+{
+    candle_capability_t caps;
+    if (!candle_channel_get_capabilities(_sharedDev->handle, _channel, &caps)) {
+        return 0;
+    }
+    return caps.fclk_can;
+}
+
 QList<CanTiming> CandleApiInterface::getAvailableBitrates()
 {
     QList<CanTiming> retval;
@@ -344,7 +355,7 @@ QList<CanTiming> CandleApiInterface::getAvailableBitrates()
     if (isFdCapable) {
         // FD-capable device: expose FD timing combinations (nominal + data rate pairs)
         for (const auto &nom : _timings) {
-            if (nom.getBaseClk() != caps.fclk_can)
+            if (nom.getBaseClk() != caps.fclk_can || nom.getBitrate() > 1000000u)
                 continue;
             // Classic-only entry (fdBitrate = 0)
             retval << CanTiming(i++, nom.getBitrate(), 0, nom.getSamplePoint());
@@ -359,7 +370,7 @@ QList<CanTiming> CandleApiInterface::getAvailableBitrates()
     } else {
         // Classic CAN device
         for (const auto &t : _timings) {
-            if (t.getBaseClk() == caps.fclk_can) {
+            if (t.getBaseClk() == caps.fclk_can && t.getBitrate() <= 1000000u) {
                 retval << CanTiming(i++, t.getBitrate(), 0, t.getSamplePoint());
             }
         }
@@ -421,6 +432,42 @@ bool CandleApiInterface::setDataBitTiming(uint32_t bitrate, uint32_t samplePoint
     return false;
 }
 
+bool CandleApiInterface::setCustomBitTiming(uint32_t timingValue, uint32_t sjw, bool isDataTiming)
+{
+    const uint32_t brp = (timingValue >> 16) & 0xFFu;
+    const uint32_t tseg1 = (timingValue >> 8) & 0xFFu;
+    const uint32_t tseg2 = timingValue & 0xFFu;
+    const uint32_t maxBrp = isDataTiming ? 32u : 255u;
+    const uint32_t maxTseg1 = isDataTiming ? 32u : 255u;
+    const uint32_t maxTseg2 = isDataTiming ? 16u : 128u;
+
+    const uint32_t minTseg1 = isDataTiming ? 1u : 2u;
+    if (brp == 0 || brp > maxBrp || tseg1 < minTseg1 || tseg1 > maxTseg1
+        || tseg2 < (isDataTiming ? 1u : 2u) || tseg2 > maxTseg2
+        || sjw == 0 || sjw > tseg2) {
+        log_error(tr("CandleApi: invalid custom %1 timing (BRP=%2, TSEG1=%3, TSEG2=%4, SJW=%5)")
+            .arg(isDataTiming ? tr("FD data") : tr("nominal"))
+            .arg(brp).arg(tseg1).arg(tseg2).arg(sjw));
+        return false;
+    }
+
+    candle_bittiming_t timing{};
+    timing.brp = brp;
+    timing.prop_seg = 1;
+    timing.phase_seg1 = tseg1 - 1;
+    timing.phase_seg2 = tseg2;
+    timing.sjw = sjw;
+
+    const bool ok = isDataTiming
+        ? candle_channel_set_data_timing(_sharedDev->handle, _channel, &timing)
+        : candle_channel_set_timing(_sharedDev->handle, _channel, &timing);
+    if (!ok) {
+        log_error(tr("CandleApi: set custom %1 timing failed")
+            .arg(isDataTiming ? tr("FD data") : tr("nominal")));
+    }
+    return ok;
+}
+
 void CandleApiInterface::open()
 {
     _isFdEnabled = false;
@@ -442,7 +489,10 @@ void CandleApiInterface::open()
     // bit timing and START while it runs, without telling the host.
     candle_channel_stop(_sharedDev->handle, _channel);
 
-    if (!setBitTiming(_settings.bitrate(), _settings.samplePoint())) {
+    const bool nominalTimingSet = _settings.isCustomBitrate()
+        ? setCustomBitTiming(_settings.customBitrate(), _settings.sjw(), false)
+        : setBitTiming(_settings.bitrate(), _settings.samplePoint());
+    if (!nominalTimingSet) {
         log_error(tr("CandleApi: set bitrate failed"));
         if (firstOpen) {
             candle_dev_close(_sharedDev->handle);
@@ -493,18 +543,20 @@ void CandleApiInterface::open()
             // - fdBitrate==0: never configured, pick the first entry for this clock
             // - fdBitrate>0 but SP invalid: stale config (e.g. SP saved from a
             //   different bitrate), fall back to the first SP for the requested bitrate
-            bool spValid = false;
-            for (const auto &fd : _fdTimings) {
-                if (fd.getBaseClk() == caps.fclk_can
-                    && fd.getBitrate() == fdBitrate
-                    && fd.getSamplePoint() == fdSamplePoint)
-                {
-                    spValid = true;
-                    break;
+            bool spValid = _settings.isCustomFdBitrate();
+            if (!_settings.isCustomFdBitrate()) {
+                for (const auto &fd : _fdTimings) {
+                    if (fd.getBaseClk() == caps.fclk_can
+                        && fd.getBitrate() == fdBitrate
+                        && fd.getSamplePoint() == fdSamplePoint)
+                    {
+                        spValid = true;
+                        break;
+                    }
                 }
             }
 
-            if (fdBitrate == 0 || !spValid) {
+            if (!_settings.isCustomFdBitrate() && (fdBitrate == 0 || !spValid)) {
                 for (const auto &fd : _fdTimings) {
                     if (fd.getBaseClk() == caps.fclk_can
                         && (fdBitrate == 0 || fd.getBitrate() == fdBitrate))
@@ -520,8 +572,11 @@ void CandleApiInterface::open()
                 }
             }
 
-            if (fdBitrate > 0) {
-                if (!setDataBitTiming(fdBitrate, fdSamplePoint)) {
+            if (_settings.isCustomFdBitrate() || fdBitrate > 0) {
+                const bool dataTimingSet = _settings.isCustomFdBitrate()
+                    ? setCustomBitTiming(_settings.customFdBitrate(), _settings.fdSjw(), true)
+                    : setDataBitTiming(fdBitrate, fdSamplePoint);
+                if (!dataTimingSet) {
                     log_warning(tr("CandleApi: FD data bittiming failed, falling back to classic CAN"));
                 } else {
                     flags |= CANDLE_MODE_FD;
@@ -543,6 +598,10 @@ void CandleApiInterface::open()
     _numTx = 0;
     _numTxErr = 0;
     _numRxOverruns = 0;
+    _numTxLockTimeouts.store(0, std::memory_order_relaxed);
+    _numTxWriteFailures.store(0, std::memory_order_relaxed);
+    _numTxPendingOverflows.store(0, std::memory_order_relaxed);
+    _numTxUnmatchedEchoes.store(0, std::memory_order_relaxed);
     {
         // Starting the channel discards anything still queued on the device
         QMutexLocker lock(&_txMutex);
@@ -621,6 +680,10 @@ void CandleApiInterface::sendMessage(const BusMessage &msg)
     // The PIPE_TRANSFER_TIMEOUT on the OUT pipe caps any single write at 500 ms;
     // tryLock gives up after 200 ms so we fail fast rather than serialise.
     if (!_sharedDev->writeMutex.tryLock(200)) {
+        const uint64_t count = _numTxLockTimeouts.fetch_add(1, std::memory_order_relaxed);
+        if (count == 0) {
+            log_error(tr("CandleApi: first TX write-lock timeout on channel %1").arg(_channel));
+        }
         _numTxErr++;
         return;
     }
@@ -681,11 +744,23 @@ void CandleApiInterface::sendMessage(const BusMessage &msg)
         QMutexLocker lock(&_txMutex);
         if (_pendingTx.size() >= MaxPendingTx) {
             // The device stopped echoing (e.g. channel reset): drop the oldest.
+            const uint64_t count = _numTxPendingOverflows.fetch_add(1, std::memory_order_relaxed);
+            if (count == 0) {
+                log_error(tr("CandleApi: TX echo backlog reached %1 on channel %2; dropping oldest confirmation")
+                    .arg(MaxPendingTx)
+                    .arg(_channel));
+            }
             _pendingTx.removeFirst();
             _numTxErr++;
         }
         _pendingTx.append(txMsg);
     } else {
+        const uint64_t count = _numTxWriteFailures.fetch_add(1, std::memory_order_relaxed);
+        if (count == 0) {
+            log_error(tr("CandleApi: first USB TX write failure on channel %1 (error %2)")
+                .arg(_channel)
+                .arg(candle_dev_last_error(_sharedDev->handle)));
+        }
         _numTxErr++;
     }
 }
@@ -766,6 +841,15 @@ bool CandleApiInterface::readMessage(QList<BusMessage> &msglist, unsigned int ti
         // now, stamped with the device's transmit time.
         BusMessage txMsg;
         if (!takeConfirmedTx(frame, txMsg)) {
+            const uint64_t count = _numTxUnmatchedEchoes.fetch_add(1, std::memory_order_relaxed);
+            if (count < 5) {
+                log_warning(tr("CandleApi: unmatched TX echo on channel %1: id=0x%2 dlc=%3 flags=0x%4 echo_id=0x%5")
+                    .arg(_channel)
+                    .arg(frame.can_id, 0, 16)
+                    .arg(frame.can_dlc)
+                    .arg(frame.flags, 0, 16)
+                    .arg(frame.echo_id, 0, 16));
+            }
             return overflow;
         }
         _numTx++;
@@ -775,7 +859,9 @@ bool CandleApiInterface::readMessage(QList<BusMessage> &msglist, unsigned int ti
         return true;
     }
 
-    _numRx++;
+    if (frameType == CANDLE_FRAMETYPE_RECEIVE) {
+        _numRx++;
+    }
 
     BusMessage msg;
     msg.setInterfaceId(getId());

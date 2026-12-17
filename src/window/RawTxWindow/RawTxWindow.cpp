@@ -29,6 +29,7 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QHeaderView>
+#include <QStyledItemDelegate>
 #include <QRegularExpressionValidator>
 #include <QSplitter>
 #include <QDomDocument>
@@ -41,6 +42,48 @@
 #include "core/MeasurementNetwork.h"
 #include "core/MeasurementInterface.h"
 #include "driver/BusInterface.h"
+
+namespace {
+
+class HexByteDelegate final : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option,
+                          const QModelIndex &index) const override
+    {
+        Q_UNUSED(option);
+        Q_UNUSED(index);
+
+        auto *editor = new QLineEdit(parent);
+        editor->setAlignment(Qt::AlignCenter);
+        editor->setMaxLength(2);
+        editor->setValidator(new QRegularExpressionValidator(
+            QRegularExpression(QStringLiteral("[0-9A-Fa-f]{0,2}")), editor));
+        return editor;
+    }
+
+    void setModelData(QWidget *editor, QAbstractItemModel *model,
+                      const QModelIndex &index) const override
+    {
+        auto *lineEdit = qobject_cast<QLineEdit *>(editor);
+        if (!lineEdit) {
+            QStyledItemDelegate::setModelData(editor, model, index);
+            return;
+        }
+
+        QString value = lineEdit->text().toUpper();
+        if (value.isEmpty()) {
+            value = QStringLiteral("00");
+        } else if (value.size() == 1) {
+            value.prepend(QLatin1Char('0'));
+        }
+        model->setData(index, value, Qt::EditRole);
+    }
+};
+
+} // namespace
 
 RawTxWindow::RawTxWindow(QWidget *parent, Backend &backend)
     : ConfigurableWidget(parent)
@@ -96,11 +139,13 @@ RawTxWindow::RawTxWindow(QWidget *parent, Backend &backend)
 
     // --- Data hex grid ---
     _dataTable = new QTableWidget(MaxDataRows, DataCols, this);
-    _dataTable->horizontalHeader()->setDefaultSectionSize(36);
-    _dataTable->verticalHeader()->setDefaultSectionSize(26);
+    _dataTable->setObjectName(QStringLiteral("rawTxDataGrid"));
+    _dataTable->horizontalHeader()->setDefaultSectionSize(40);
+    _dataTable->verticalHeader()->setDefaultSectionSize(30);
     _dataTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     _dataTable->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
     _dataTable->setSelectionMode(QAbstractItemView::SingleSelection);
+    _dataTable->setItemDelegate(new HexByteDelegate(_dataTable));
 
     QFont mono("Monospace");
     mono.setStyleHint(QFont::TypeWriter);
@@ -480,6 +525,31 @@ void RawTxWindow::setMessage(const BusMessage &msg, const QString &name, BusInte
 
     _settingMessage = false;
     onFieldChanged(); // populates _can_msg from the current UI state
+}
+
+void RawTxWindow::setReadOnly(bool readOnly)
+{
+    BusInterface *intf = _backend.getInterfaceById(_slavedInterfaceId);
+    const bool canfd = intf && (intf->getCapabilities() & BusInterface::capability_canfd);
+
+    _editId->setReadOnly(readOnly);
+    _comboDlc->setEnabled(!readOnly);
+    _cbExtended->setEnabled(!readOnly);
+    _cbRTR->setEnabled(!readOnly && !_cbFD->isChecked());
+    _cbFD->setEnabled(!readOnly && canfd);
+    _cbBRS->setEnabled(!readOnly && canfd && _cbFD->isChecked());
+    _comboInterface->setEnabled(!readOnly);
+
+    if (readOnly) {
+        _dataTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        _signalTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    } else {
+        _dataTable->setEditTriggers(QAbstractItemView::DoubleClicked
+                                    | QAbstractItemView::EditKeyPressed
+                                    | QAbstractItemView::AnyKeyPressed);
+        _signalTable->setEditTriggers(QAbstractItemView::DoubleClicked
+                                      | QAbstractItemView::AnyKeyPressed);
+    }
 }
 
 bool RawTxWindow::saveXML(Backend &backend, QDomDocument &xml, QDomElement &root)

@@ -47,6 +47,11 @@ uint32_t BusInterface::getCapabilities()
     return 0;
 }
 
+uint32_t BusInterface::getCanClockFrequency()
+{
+    return 0;
+}
+
 QList<CanTiming> BusInterface::getAvailableBitrates()
 {
     QList<CanTiming> retval;

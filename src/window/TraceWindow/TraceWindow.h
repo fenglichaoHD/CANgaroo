@@ -24,6 +24,7 @@
 
 #include <QSet>
 #include <QTimer>
+#include <QModelIndex>
 
 #include "core/BusMessage.h"
 #include "core/ConfigurableWidget.h"
@@ -113,5 +114,6 @@ private:
     QSet<BusInterfaceId> _filterHiddenInterfaces;
 
     void applyDialogFilters();
+    void showMessageDetails(const QModelIndex &index);
     void applyIcons();
 };

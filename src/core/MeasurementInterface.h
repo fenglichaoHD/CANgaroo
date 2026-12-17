@@ -111,12 +111,16 @@ public:
 
     int samplePoint() const;
     void setSamplePoint(int samplePoint);
+    unsigned sjw() const;
+    void setSjw(unsigned sjw);
 
     unsigned fdBitrate() const;
     void setFdBitrate(unsigned fdBitrate);
 
     unsigned fdSamplePoint() const;
     void setFdSamplePoint(unsigned fdSamplePoint);
+    unsigned fdSjw() const;
+    void setFdSjw(unsigned sjw);
 
     bool doAutoRestart() const;
     void setAutoRestart(bool doAutoRestart);
@@ -157,10 +161,12 @@ private:
 
     unsigned _bitrate;
     unsigned _samplePoint;
+    unsigned _sjw;
 
     bool _isCanFD;
     unsigned _fdBitrate;
     unsigned _fdSamplePoint;
+    unsigned _fdSjw;
 
     bool _isListenOnlyMode;
     bool _isOneShotMode;

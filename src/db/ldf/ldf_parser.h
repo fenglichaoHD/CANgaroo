@@ -65,10 +65,10 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
+#include <cstdlib>
 #ifdef __cpp_lib_expected
 #include <expected>
 #endif
-#include <format>
 #include <fstream>
 #include <functional>
 #include <optional>
@@ -402,7 +402,7 @@ private:
     void expect(char c) {
         skip_ws_comments();
         if (at_end() || peek() != c)
-            throw ParseError(std::format("Line {}: expected '{}' got '{}'", line_, c, at_end() ? '\0' : peek()));
+            throw ParseError("Line " + std::to_string(line_) + ": expected '" + std::string(1, c) + "' got '" + std::string(1, at_end() ? '\0' : peek()) + "'");
         advance();
         skip_ws_comments();
     }
@@ -428,7 +428,7 @@ private:
     std::string read_identifier() {
         skip_ws_comments();
         if (at_end() || !is_ident(peek()))
-            throw ParseError(std::format("Line {}: expected identifier got '{}'", line_, peek()));
+            throw ParseError("Line " + std::to_string(line_) + ": expected identifier got '" + std::string(1, peek()) + "'");
         std::string id;
         while (!at_end() && is_ident(peek())) id += advance();
         skip_ws_comments();
@@ -453,7 +453,7 @@ private:
         }
         // unquoted: read until whitespace, ';', ',', '{'
         if (at_end() || (!is_ident(peek()) && peek() != '-' && peek() != '+'))
-            throw ParseError(std::format("Line {}: expected string or identifier, got '{}'", line_, peek()));
+            throw ParseError("Line " + std::to_string(line_) + ": expected string or identifier, got '" + std::string(1, peek()) + "'");
         std::string s;
         while (!at_end() && peek() != ';' && peek() != ',' && peek() != '{' && !is_ws(peek()))
             s += advance();
@@ -469,13 +469,13 @@ private:
     // Returns the value as double and whether it had a decimal point.
     double read_raw_number() {
         skip_ws_comments();
-        if (at_end()) throw ParseError(std::format("Line {}: expected number", line_));
+        if (at_end()) throw ParseError("Line " + std::to_string(line_) + ": expected number");
 
         // hex
         if (peek() == '0' && (peek(1) == 'x' || peek(1) == 'X')) {
             pos_ += 2;
             if (!is_hex_digit(peek()))
-                throw ParseError(std::format("Line {}: invalid hex literal", line_));
+                throw ParseError("Line " + std::to_string(line_) + ": invalid hex literal");
             std::string s;
             while (is_hex_digit(peek())) s += advance();
             uint64_t v = std::stoull(s, nullptr, 16);
@@ -486,7 +486,7 @@ private:
             pos_ += 2;
             std::string s;
             while (peek() == '0' || peek() == '1') s += advance();
-            if (s.empty()) throw ParseError(std::format("Line {}: invalid binary literal", line_));
+            if (s.empty()) throw ParseError("Line " + std::to_string(line_) + ": invalid binary literal");
             return static_cast<double>(std::stoull(s, nullptr, 2));
         }
         // decimal / float
@@ -500,7 +500,10 @@ private:
             while (!at_end() && is_digit(peek())) s += advance();
         }
         double v = 0.0;
-        std::from_chars(s.data(), s.data() + s.size(), v);
+        if (!s.empty()) {
+            const std::string tmp(s);
+            v = std::strtod(tmp.c_str(), nullptr);
+        }
         return v;
     }
 
@@ -817,7 +820,7 @@ private:
 
                 // delay
                 if (!try_keyword("delay"))
-                    throw ParseError(std::format("Line {}: expected 'delay'", line_));
+                    throw ParseError("Line " + std::to_string(line_) + ": expected 'delay'");
                 e.delay_s = read_time_s();
                 expect(';');
                 t.entries.push_back(std::move(e));

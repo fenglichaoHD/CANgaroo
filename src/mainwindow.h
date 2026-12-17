@@ -104,7 +104,6 @@ private slots:
     void on_action_WorkspaceOpen_triggered();
     void on_action_WorkspaceSave_triggered();
     void on_action_WorkspaceSaveAs_triggered();
-    void on_action_TraceClear_triggered();
     void on_actionCan_Status_View_triggered();
     void showSettingsDialog();
 

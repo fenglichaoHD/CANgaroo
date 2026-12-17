@@ -21,7 +21,6 @@
 #include "CRC.h"
 #include <chrono>
 #include <cstring>
-#include <format>
 #include <QThread>
 #include <QSerialPort>
 #include <QtEndian>
@@ -1025,7 +1024,7 @@ void GrIPHandler::ProcessData(GrIP_Packet_t &packet, qint64 rxTimestamp_ms)
             std::memcpy(&info, packet.Data, sizeof(Protocol_SystemInfoReply_t));
             info.BuildDate[sizeof(info.BuildDate) - 1] = '\0'; // Ensure null-termination
 
-            m_Version = std::format("{}.{}-<{}>", info.Major, info.Minor, info.BuildDate);
+            m_Version = std::to_string(info.Major) + "." + std::to_string(info.Minor) + "-<" + std::string(info.BuildDate) + ">";
             m_ChannelsCAN       = info.ChannelsCAN;
             m_ChannelsCANFD     = info.ChannelsCANFD;
             m_ChannelsLIN       = info.ChannelsLIN;

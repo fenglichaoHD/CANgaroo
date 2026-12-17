@@ -53,3 +53,4 @@ tests/*/target_wrapper.sh
 
 *.cangaroo
 *.asc
+build_qt6_peaktest/

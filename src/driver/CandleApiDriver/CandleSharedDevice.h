@@ -21,13 +21,13 @@
 
 #include "api/candle.h"
 
-#include <QList>
 #include <QMutex>
 #include <QString>
 #include <QWaitCondition>
 
 #include <atomic>
 #include <cstdint>
+#include <deque>
 #include <memory>
 #include <string>
 #include <thread>
@@ -71,7 +71,7 @@ struct CandleSharedDevice
     // Per-channel receive queues fed by the background reader thread.
     QMutex queueMutex;
     QWaitCondition queueCond;
-    QList<CandleQueuedFrame> rxQueues[MAX_CHANNELS];
+    std::deque<CandleQueuedFrame> rxQueues[MAX_CHANNELS];
 
     // Shared timestamp epoch captured once at device open time so that all
     // channels on the same physical device use an identical baseline.

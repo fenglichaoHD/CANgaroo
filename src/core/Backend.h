@@ -111,8 +111,6 @@ signals:
     void onSetupChanged();
     void onDisplayConfigChanged();
 
-    void onClearTraceRequested();
-
     void onLogMessage(const QDateTime dt, const log_level_t level, const QString msg);
 
     void onSetupDialogCreated(SetupDialog &dlg);

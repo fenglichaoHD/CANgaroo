@@ -25,6 +25,7 @@
 #include "ui_CanStatusWindow.h"
 
 #include <QDateTime>
+#include <QFontMetrics>
 #include <QHeaderView>
 #include <QMenu>
 #include <QTimer>
@@ -81,15 +82,21 @@ CanStatusWindow::CanStatusWindow(QWidget *parent, Backend &backend) :
     ui->treeWidget->header()->setStretchLastSection(true);
     ui->treeWidget->setContextMenuPolicy(Qt::CustomContextMenu);
 
+    ui->btnClearStatistics->setParent(ui->treeWidget->header()->viewport());
+    ui->treeWidget->header()->viewport()->installEventFilter(this);
+    positionClearButton();
+
+    connect(ui->btnClearStatistics, &QPushButton::clicked,
+            this, &CanStatusWindow::clearStatistics);
     connect(ui->treeWidget, &QWidget::customContextMenuRequested, this, &CanStatusWindow::showContextMenu);
     connect(&backend, &Backend::beginMeasurement, this, &CanStatusWindow::beginMeasurement);
     connect(&backend, &Backend::endMeasurement, this, &CanStatusWindow::endMeasurement);
-    connect(&backend, &Backend::onClearTraceRequested, this, &CanStatusWindow::clearStatistics);
     connect(_timer, &QTimer::timeout, this, &CanStatusWindow::update);
 }
 
 CanStatusWindow::~CanStatusWindow()
 {
+    ui->treeWidget->header()->viewport()->removeEventFilter(this);
     delete ui;
 }
 
@@ -97,6 +104,7 @@ void CanStatusWindow::retranslateUi()
 {
     ui->retranslateUi(this);
     ui->treeWidget->setHeaderLabels({tr("Name"), tr("Value")});
+    positionClearButton();
 
     for (const InterfaceRow &row : std::as_const(_rows))
     {
@@ -105,6 +113,38 @@ void CanStatusWindow::retranslateUi()
             row.stats[i]->setText(column_name, statLabel(static_cast<Stat>(i)));
         }
     }
+}
+
+bool CanStatusWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == ui->treeWidget->header()->viewport() && event->type() == QEvent::Resize)
+    {
+        positionClearButton();
+    }
+    return ConfigurableWidget::eventFilter(watched, event);
+}
+
+void CanStatusWindow::positionClearButton()
+{
+    QHeaderView *header = ui->treeWidget->header();
+    QWidget *headerViewport = header->viewport();
+    QPushButton *button = ui->btnClearStatistics;
+    const QSize buttonSize = button->sizeHint();
+    const int x = headerViewport->width() - buttonSize.width() - 4;
+    const int labelRight = header->sectionPosition(1)
+            + QFontMetrics(header->font()).horizontalAdvance(ui->treeWidget->headerItem()->text(1))
+            + 12;
+
+    if (x < labelRight || headerViewport->height() <= 4)
+    {
+        button->hide();
+        return;
+    }
+
+    const int height = qMin(buttonSize.height(), headerViewport->height() - 4);
+    button->setGeometry(x, (headerViewport->height() - height) / 2, buttonSize.width(), height);
+    button->raise();
+    button->show();
 }
 
 void CanStatusWindow::beginMeasurement()
@@ -168,7 +208,7 @@ void CanStatusWindow::endMeasurement()
 
 void CanStatusWindow::clearStatistics()
 {
-    // Reset statistics in all active interfaces
+    _lastStats.clear();
     for (auto ifid : backend().getInterfaceList())
     {
         BusInterface *intf = backend().getInterfaceById(ifid);
@@ -176,8 +216,38 @@ void CanStatusWindow::clearStatistics()
         {
             intf->resetStatistics();
             intf->updateStatistics();
+            // Some drivers reset only bus bits, so retain a display baseline too.
+            _counterBaselines[intf] = {
+                intf->getNumRxFrames(),
+                intf->getNumRxErrors(),
+                intf->getNumRxOverruns(),
+                intf->getNumTxFrames(),
+                intf->getNumTxErrors(),
+                intf->getNumTxDropped()
+            };
         }
     }
+
+    for (int i = 0; i < ui->treeWidget->topLevelItemCount(); ++i)
+    {
+        QTreeWidgetItem *driverNode = ui->treeWidget->topLevelItem(i);
+        for (int j = 0; j < driverNode->childCount(); ++j)
+        {
+            QTreeWidgetItem *interfaceNode = driverNode->child(j);
+            for (int k = 0; k < static_cast<int>(Stat::Count); ++k)
+            {
+                QTreeWidgetItem *statNode = interfaceNode->child(k);
+                if (!statNode)
+                {
+                    continue;
+                }
+                const auto stat = static_cast<Stat>(k);
+                statNode->setText(column_value,
+                                  stat == Stat::BusLoad ? QStringLiteral("0.0%") : QStringLiteral("0"));
+            }
+        }
+    }
+
     update();
 }
 
@@ -220,10 +290,20 @@ void CanStatusWindow::update()
     {
         row.stats[static_cast<size_t>(stat)]->setText(column_value, text);
     };
+    auto countSinceClear = [](int current, qint64 &baseline)
+    {
+        const qint64 value = current;
+        if (value < baseline)
+        {
+            baseline = value;
+        }
+        return value - baseline;
+    };
 
     for (const InterfaceRow &row : std::as_const(_rows))
     {
         BusInterface *intf = row.intf;
+        CounterBaseline &baseline = _counterBaselines[intf];
         intf->updateStatistics();
         QString stateText = intf->getStateText();
         if (intf->getState() == BusInterface::state_ok && intf->busType() == BusType::CAN)
@@ -255,12 +335,12 @@ void CanStatusWindow::update()
             }
         }
         row.node->setText(column_value, stateText);
-        setStat(row, Stat::RxFrames,  QString::number(intf->getNumRxFrames()));
-        setStat(row, Stat::RxErrors,  QString::number(intf->getNumRxErrors()));
-        setStat(row, Stat::RxOverrun, QString::number(intf->getNumRxOverruns()));
-        setStat(row, Stat::TxFrames,  QString::number(intf->getNumTxFrames()));
-        setStat(row, Stat::TxErrors,  QString::number(intf->getNumTxErrors()));
-        setStat(row, Stat::TxDropped, QString::number(intf->getNumTxDropped()));
+        setStat(row, Stat::RxFrames,  QString::number(countSinceClear(intf->getNumRxFrames(), baseline.rxFrames)));
+        setStat(row, Stat::RxErrors,  QString::number(countSinceClear(intf->getNumRxErrors(), baseline.rxErrors)));
+        setStat(row, Stat::RxOverrun, QString::number(countSinceClear(intf->getNumRxOverruns(), baseline.rxOverruns)));
+        setStat(row, Stat::TxFrames,  QString::number(countSinceClear(intf->getNumTxFrames(), baseline.txFrames)));
+        setStat(row, Stat::TxErrors,  QString::number(countSinceClear(intf->getNumTxErrors(), baseline.txErrors)));
+        setStat(row, Stat::TxDropped, QString::number(countSinceClear(intf->getNumTxDropped(), baseline.txDropped)));
 
         // Calculate Bus Load (%)
         qint64 now = QDateTime::currentMSecsSinceEpoch();

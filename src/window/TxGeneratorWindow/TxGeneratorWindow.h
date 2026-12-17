@@ -128,6 +128,7 @@ private:
     /// Arms the single-shot send timer for the earliest pending deadline, or
     /// stops it when nothing is due.
     void updateSendTimer();
+    bool editCyclicMessage(CyclicMessage &message, const QString &title);
     /// Applies a new cycle time to a row and pulls its pending deadline in if
     /// the old (longer) one is still armed.
     void setInterval(int row, int interval_ms);

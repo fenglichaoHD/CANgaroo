@@ -198,6 +198,16 @@
         <translation>Estado del CAN</translation>
     </message>
     <message>
+        <location filename="../window/CanStatusWindow/CanStatusWindow.ui" line="60"/>
+        <source>Clear</source>
+        <translation>Restablecer</translation>
+    </message>
+    <message>
+        <location filename="../window/CanStatusWindow/CanStatusWindow.ui" line="57"/>
+        <source>Clear bus statistics</source>
+        <translation>Restablecer estadísticas del bus</translation>
+    </message>
+    <message>
         <location filename="../window/CanStatusWindow/CanStatusWindow.cpp" line="55"/>
         <location filename="../window/CanStatusWindow/CanStatusWindow.cpp" line="98"/>
         <source>Driver</source>
@@ -526,6 +536,14 @@
         <translation>Detalles de la Interfaz:</translation>
     </message>
     <message>
+        <source>CAN</source>
+        <translation>CAN</translation>
+    </message>
+    <message>
+        <source>CAN FD</source>
+        <translation>CAN FD</translation>
+    </message>
+    <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="166"/>
         <source>Bitrate:</source>
         <translation>Tasa de bits:</translation>
@@ -534,6 +552,30 @@
         <location filename="../driver/GenericCanSetupPage.ui" line="208"/>
         <source>Sample Point:</source>
         <translation>Punto de muestreo:</translation>
+    </message>
+    <message>
+        <source>Custom Point</source>
+        <translation>Punto de muestreo personalizado</translation>
+    </message>
+    <message>
+        <source>Seg1:</source>
+        <translation>Seg1:</translation>
+    </message>
+    <message>
+        <source>Seg2:</source>
+        <translation>Seg2:</translation>
+    </message>
+    <message>
+        <source>SJW:</source>
+        <translation>SJW:</translation>
+    </message>
+    <message>
+        <source>Sample:</source>
+        <translation>Muestreo:</translation>
+    </message>
+    <message>
+        <source>These segments cannot generate the selected bitrate.</source>
+        <translation>Estos segmentos no pueden generar la tasa de bits seleccionada.</translation>
     </message>
     <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="307"/>
@@ -576,36 +618,14 @@
         <translation>Muestreo triple</translation>
     </message>
     <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="466"/>
-        <source>Custom Bitrate + Sample Point</source>
-        <translation>Tasa de bits personalizada + Punto de muestreo</translation>
-    </message>
-    <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="473"/>
-        <source>Custom CAN FD Data Bitrate + Sample Point</source>
-        <translation>Tasa de bits de datos CAN FD personalizada + Punto de muestreo</translation>
-    </message>
-    <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="234"/>
-        <location filename="../driver/GenericCanSetupPage.ui" line="375"/>
-        <source>HHHHHH</source>
-        <translation>HHHHHH</translation>
-    </message>
-    <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="189"/>
-        <location filename="../driver/GenericCanSetupPage.ui" line="330"/>
-        <source>Div+Seg1+Seg2 (Hex)</source>
-        <translation>Div+Seg1+Seg2 (Hex)</translation>
-    </message>
-    <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="288"/>
         <source>CAN FD Data Phase Setting</source>
         <translation>Configuración de fase de datos CAN FD</translation>
     </message>
     <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="147"/>
-        <source>CAN Setting / CAN FD Arbitration Phase Setting</source>
-        <translation>Configuración CAN / Configuración de fase de arbitraje CAN FD</translation>
+        <source>CAN Settings</source>
+        <translation>Configuración CAN</translation>
     </message>
 </context>
 <context>
@@ -1476,16 +1496,6 @@ El byte PCI se añade automáticamente — no lo incluya.</translation>
         <location filename="../mainwindow.ui" line="329"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="334"/>
-        <source>&amp;Clear</source>
-        <translation>&amp;Limpiar</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="337"/>
-        <source>Esc</source>
-        <translation>Esc</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="342"/>
@@ -2634,8 +2644,8 @@ for msg in cangaroo.get_trace(10):
     </message>
     <message>
         <location filename="../window/SettingsDialog.cpp" line="45"/>
-        <source>Use native system styling (GNOME/Adwaita)</source>
-        <translation>Usar el estilo nativo del sistema (GNOME/Adwaita)</translation>
+        <source>Use native system styling</source>
+        <translation>Usar el estilo nativo del sistema</translation>
     </message>
     <message>
         <location filename="../window/SettingsDialog.cpp" line="46"/>
@@ -3229,6 +3239,11 @@ Motivo: %2</translation>
         <source>Delta</source>
         <translation>Delta</translation>
     </message>
+    <message>
+        <location filename="../window/TraceWindow/TraceWindow.cpp" line="208"/>
+        <source>Message Details</source>
+        <translation>Detalles del mensaje</translation>
+    </message>
 </context>
 <context>
     <name>TxGeneratorWindow</name>
@@ -3305,8 +3320,8 @@ Motivo: %2</translation>
     </message>
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.ui" line="252"/>
-        <source>Add Manual</source>
-        <translation>Añadir manual</translation>
+        <source>Add Manual Message</source>
+        <translation>Añadir mensaje manual</translation>
     </message>
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.ui" line="262"/>

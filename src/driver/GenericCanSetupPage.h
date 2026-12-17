@@ -51,10 +51,13 @@ private:
     MeasurementInterface *_mi;
     bool _enable_ui_updates;
 
+    void initializeUserTiming(bool dataPhase);
+    void updateUserTiming(bool dataPhase);
     void fillBitratesList(BusInterface *intf, unsigned selectedBitrate);
     void fillSamplePointsForBitrate(BusInterface *intf, unsigned selectedBitrate, unsigned selectedSamplePoint);
     void fillFdBitrate(BusInterface *intf, unsigned selectedBitrate);
     void fillSamplePointsForFdBitrate(BusInterface *intf, unsigned selectedBitrate, unsigned selectedSamplePoint);
+    void openBitTimingDialog(bool isDataTiming);
     void disenableUI(bool enabled);
 
     Backend &backend();

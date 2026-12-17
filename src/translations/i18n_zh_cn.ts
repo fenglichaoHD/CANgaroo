@@ -198,6 +198,16 @@
         <translation>CAN 状态</translation>
     </message>
     <message>
+        <location filename="../window/CanStatusWindow/CanStatusWindow.ui" line="60"/>
+        <source>Clear</source>
+        <translation>清空</translation>
+    </message>
+    <message>
+        <location filename="../window/CanStatusWindow/CanStatusWindow.ui" line="57"/>
+        <source>Clear bus statistics</source>
+        <translation>清空总线统计信息</translation>
+    </message>
+    <message>
         <location filename="../window/CanStatusWindow/CanStatusWindow.cpp" line="55"/>
         <location filename="../window/CanStatusWindow/CanStatusWindow.cpp" line="98"/>
         <source>Driver</source>
@@ -526,6 +536,14 @@
         <translation>接口详情:</translation>
     </message>
     <message>
+        <source>CAN</source>
+        <translation>CAN</translation>
+    </message>
+    <message>
+        <source>CAN FD</source>
+        <translation>CAN FD</translation>
+    </message>
+    <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="166"/>
         <source>Bitrate:</source>
         <translation>波特率:</translation>
@@ -534,6 +552,30 @@
         <location filename="../driver/GenericCanSetupPage.ui" line="208"/>
         <source>Sample Point:</source>
         <translation>采样点:</translation>
+    </message>
+    <message>
+        <source>Custom Point</source>
+        <translation>自定义采样点</translation>
+    </message>
+    <message>
+        <source>Seg1:</source>
+        <translation>段1:</translation>
+    </message>
+    <message>
+        <source>Seg2:</source>
+        <translation>段2:</translation>
+    </message>
+    <message>
+        <source>SJW:</source>
+        <translation>SJW:</translation>
+    </message>
+    <message>
+        <source>Sample:</source>
+        <translation>采样点:</translation>
+    </message>
+    <message>
+        <source>These segments cannot generate the selected bitrate.</source>
+        <translation>这些时序段无法生成所选波特率。</translation>
     </message>
     <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="307"/>
@@ -566,38 +608,14 @@
         <translation>Bus-Off 时自动重启</translation>
     </message>
     <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="466"/>
-        <source>Custom Bitrate + Sample Point</source>
-        <translation>自定义波特率 + 采样点</translation>
-    </message>
-    <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="473"/>
-        <source>Custom CAN FD Data Bitrate + Sample Point</source>
-        <translation>自定义 CAN FD 数据波特率 + 采样点</translation>
-    </message>
-    <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="234"/>
-        <location filename="../driver/GenericCanSetupPage.ui" line="375"/>
-        <source>HHHHHH</source>
-        <oldsource>HHHH</oldsource>
-        <translation>HHHHHH</translation>
-    </message>
-    <message>
-        <location filename="../driver/GenericCanSetupPage.ui" line="189"/>
-        <location filename="../driver/GenericCanSetupPage.ui" line="330"/>
-        <source>Div+Seg1+Seg2 (Hex)</source>
-        <oldsource>Seg1+Seg2 (Hex)</oldsource>
-        <translation>Div+Seg1+Seg2 (Hex)</translation>
-    </message>
-    <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="288"/>
         <source>CAN FD Data Phase Setting</source>
         <translation>CAN FD 数据段设置</translation>
     </message>
     <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="147"/>
-        <source>CAN Setting / CAN FD Arbitration Phase Setting</source>
-        <translation>CAN 设置 / CAN FD 仲裁段设置</translation>
+        <source>CAN Settings</source>
+        <translation>CAN 设置</translation>
     </message>
     <message>
         <location filename="../driver/GenericCanSetupPage.ui" line="415"/>
@@ -1480,16 +1498,6 @@ PCI 字节会自动添加 — 请勿包含。</translation>
         <location filename="../mainwindow.ui" line="329"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="334"/>
-        <source>&amp;Clear</source>
-        <translation>&amp;清除</translation>
-    </message>
-    <message>
-        <location filename="../mainwindow.ui" line="337"/>
-        <source>Esc</source>
-        <translation>Esc</translation>
     </message>
     <message>
         <location filename="../mainwindow.ui" line="342"/>
@@ -2638,8 +2646,8 @@ for msg in cangaroo.get_trace(10):
     </message>
     <message>
         <location filename="../window/SettingsDialog.cpp" line="45"/>
-        <source>Use native system styling (GNOME/Adwaita)</source>
-        <translation>使用系统原生样式 (GNOME/Adwaita)</translation>
+        <source>Use native system styling</source>
+        <translation>使用系统原生样式</translation>
     </message>
     <message>
         <location filename="../window/SettingsDialog.cpp" line="46"/>
@@ -3233,6 +3241,11 @@ Reason: %2</source>
         <source>Delta</source>
         <translation>Delta</translation>
     </message>
+    <message>
+        <location filename="../window/TraceWindow/TraceWindow.cpp" line="208"/>
+        <source>Message Details</source>
+        <translation>报文详情</translation>
+    </message>
 </context>
 <context>
     <name>TxGeneratorWindow</name>
@@ -3309,8 +3322,8 @@ Reason: %2</source>
     </message>
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.ui" line="252"/>
-        <source>Add Manual</source>
-        <translation>手动添加</translation>
+        <source>Add Manual Message</source>
+        <translation>添加手动报文</translation>
     </message>
     <message>
         <location filename="../window/TxGeneratorWindow/TxGeneratorWindow.ui" line="262"/>

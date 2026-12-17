@@ -40,7 +40,7 @@
   <widget class="QLabel" name="laDriver">
    <property name="geometry">
     <rect>
-     <x>240</x>
+     <x>220</x>
      <y>9</y>
      <width>530</width>
      <height>16</height>
@@ -132,7 +132,7 @@
     <rect>
      <x>10</x>
      <y>110</y>
-     <width>391</width>
+     <width>180</width>
      <height>21</height>
     </rect>
    </property>
@@ -144,7 +144,17 @@
     </font>
    </property>
    <property name="text">
-    <string>CAN Setting / CAN FD Arbitration Phase Setting</string>
+    <string>CAN Settings</string>
+   </property>
+  </widget>
+  <widget class="QComboBox" name="cbCanMode">
+   <property name="geometry">
+    <rect>
+     <x>240</x>
+     <y>110</y>
+     <width>158</width>
+     <height>20</height>
+    </rect>
    </property>
   </widget>
   <widget class="QLabel" name="label_7">
@@ -171,22 +181,9 @@
     <rect>
      <x>240</x>
      <y>142</y>
-     <width>170</width>
+     <width>158</width>
      <height>20</height>
     </rect>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label_12">
-   <property name="geometry">
-    <rect>
-     <x>430</x>
-     <y>142</y>
-     <width>211</width>
-     <height>16</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Div+Seg1+Seg2 (Hex)</string>
    </property>
   </widget>
   <widget class="QLabel" name="label_8">
@@ -213,53 +210,191 @@
     <rect>
      <x>240</x>
      <y>174</y>
-     <width>170</width>
+     <width>158</width>
      <height>20</height>
     </rect>
    </property>
   </widget>
-  <widget class="QLineEdit" name="CustomBitrateSet">
-   <property name="enabled">
-    <bool>false</bool>
-   </property>
+  <widget class="QPushButton" name="btnNominalTiming">
    <property name="geometry">
     <rect>
-     <x>430</x>
-     <y>174</y>
-     <width>101</width>
-     <height>20</height>
+     <x>404</x>
+     <y>172</y>
+     <width>28</width>
+     <height>24</height>
     </rect>
    </property>
-   <property name="inputMask">
-    <string>HHHHHH</string>
-   </property>
    <property name="text">
-    <string notr="true"/>
+    <string>...</string>
    </property>
-   <property name="maxLength">
-    <number>6</number>
+   <property name="toolTip">
+    <string>Choose nominal bit timing parameters</string>
    </property>
-   <property name="frame">
-    <bool>true</bool>
+  </widget>
+  <widget class="QWidget" name="nominalUserTimingPanel">
+   <property name="geometry">
+    <rect>
+     <x>140</x>
+     <y>220</y>
+     <width>480</width>
+     <height>36</height>
+    </rect>
    </property>
-   <property name="cursorPosition">
-    <number>6</number>
-   </property>
-   <property name="placeholderText">
-    <string/>
-   </property>
-   <property name="cursorMoveStyle">
-    <enum>Qt::LogicalMoveStyle</enum>
-   </property>
-   <property name="clearButtonEnabled">
-    <bool>false</bool>
-   </property>
+   <layout class="QHBoxLayout" name="nominalUserTimingLayout">
+    <property name="spacing">
+     <number>3</number>
+    </property>
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
+    <item>
+     <widget class="QCheckBox" name="cbUserCustomTiming">
+      <property name="text">
+       <string>Custom Point</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserTseg1Label">
+      <property name="text">
+       <string>Seg1:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="sbUserTseg1">
+      <property name="buttonSymbols">
+       <enum>QAbstractSpinBox::NoButtons</enum>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>55</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="minimum">
+       <number>2</number>
+      </property>
+      <property name="maximum">
+       <number>255</number>
+      </property>
+      <property name="value">
+       <number>2</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserTseg2Label">
+      <property name="text">
+       <string>Seg2:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="sbUserTseg2">
+      <property name="buttonSymbols">
+       <enum>QAbstractSpinBox::NoButtons</enum>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>55</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="minimum">
+       <number>2</number>
+      </property>
+      <property name="maximum">
+       <number>128</number>
+      </property>
+      <property name="value">
+       <number>2</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserSjwLabel">
+      <property name="text">
+       <string>SJW:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="sbUserSjw">
+      <property name="buttonSymbols">
+       <enum>QAbstractSpinBox::NoButtons</enum>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>55</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>128</number>
+      </property>
+      <property name="value">
+       <number>1</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserSamplePointLabel">
+      <property name="text">
+       <string>Sample:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserSamplePoint">
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="text">
+       <string>80.0%</string>
+      </property>
+     </widget>
+    </item>
+   </layout>
   </widget>
   <widget class="Line" name="line_2">
    <property name="geometry">
     <rect>
      <x>10</x>
-     <y>204</y>
+     <y>262</y>
      <width>551</width>
      <height>16</height>
     </rect>
@@ -272,7 +407,7 @@
    <property name="geometry">
     <rect>
      <x>9</x>
-     <y>224</y>
+     <y>282</y>
      <width>231</width>
      <height>21</height>
     </rect>
@@ -292,7 +427,7 @@
    <property name="geometry">
     <rect>
      <x>9</x>
-     <y>256</y>
+     <y>314</y>
      <width>121</width>
      <height>16</height>
     </rect>
@@ -311,30 +446,17 @@
    <property name="geometry">
     <rect>
      <x>240</x>
-     <y>256</y>
-     <width>170</width>
+     <y>314</y>
+     <width>158</width>
      <height>20</height>
     </rect>
-   </property>
-  </widget>
-  <widget class="QLabel" name="label_13">
-   <property name="geometry">
-    <rect>
-     <x>430</x>
-     <y>256</y>
-     <width>211</width>
-     <height>16</height>
-    </rect>
-   </property>
-   <property name="text">
-    <string>Div+Seg1+Seg2 (Hex)</string>
    </property>
   </widget>
   <widget class="QLabel" name="label_10">
    <property name="geometry">
     <rect>
      <x>9</x>
-     <y>288</y>
+     <y>346</y>
      <width>151</width>
      <height>16</height>
     </rect>
@@ -353,54 +475,192 @@
    <property name="geometry">
     <rect>
      <x>240</x>
-     <y>288</y>
-     <width>170</width>
+     <y>346</y>
+     <width>158</width>
      <height>20</height>
     </rect>
    </property>
   </widget>
-  <widget class="QLineEdit" name="CustomFdBitrateSet">
-   <property name="enabled">
-    <bool>false</bool>
-   </property>
+  <widget class="QPushButton" name="btnDataTiming">
    <property name="geometry">
     <rect>
-     <x>430</x>
-     <y>288</y>
-     <width>101</width>
-     <height>20</height>
+     <x>404</x>
+     <y>344</y>
+     <width>28</width>
+     <height>24</height>
     </rect>
    </property>
-   <property name="inputMask">
-    <string>HHHHHH</string>
-   </property>
    <property name="text">
-    <string notr="true"/>
+    <string>...</string>
    </property>
-   <property name="maxLength">
-    <number>6</number>
+   <property name="toolTip">
+    <string>Choose CAN FD data-phase bit timing parameters</string>
    </property>
-   <property name="frame">
-    <bool>true</bool>
+  </widget>
+  <widget class="QWidget" name="fdUserTimingPanel">
+   <property name="geometry">
+    <rect>
+     <x>140</x>
+     <y>392</y>
+     <width>480</width>
+     <height>36</height>
+    </rect>
    </property>
-   <property name="cursorPosition">
-    <number>6</number>
-   </property>
-   <property name="placeholderText">
-    <string/>
-   </property>
-   <property name="cursorMoveStyle">
-    <enum>Qt::LogicalMoveStyle</enum>
-   </property>
-   <property name="clearButtonEnabled">
-    <bool>false</bool>
-   </property>
+   <layout class="QHBoxLayout" name="fdUserTimingLayout">
+    <property name="spacing">
+     <number>3</number>
+    </property>
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
+    <item>
+     <widget class="QCheckBox" name="cbUserCustomFdTiming">
+      <property name="text">
+       <string>Custom Point</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserFdTseg1Label">
+      <property name="text">
+       <string>Seg1:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="sbUserFdTseg1">
+      <property name="buttonSymbols">
+       <enum>QAbstractSpinBox::NoButtons</enum>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>55</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>32</number>
+      </property>
+      <property name="value">
+       <number>1</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserFdTseg2Label">
+      <property name="text">
+       <string>Seg2:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="sbUserFdTseg2">
+      <property name="buttonSymbols">
+       <enum>QAbstractSpinBox::NoButtons</enum>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>55</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>16</number>
+      </property>
+      <property name="value">
+       <number>1</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserFdSjwLabel">
+      <property name="text">
+       <string>SJW:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QSpinBox" name="sbUserFdSjw">
+      <property name="buttonSymbols">
+       <enum>QAbstractSpinBox::NoButtons</enum>
+      </property>
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>55</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="minimum">
+       <number>1</number>
+      </property>
+      <property name="maximum">
+       <number>16</number>
+      </property>
+      <property name="value">
+       <number>1</number>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserFdSamplePointLabel">
+      <property name="text">
+       <string>Sample:</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QLabel" name="laUserFdSamplePoint">
+      <property name="minimumSize">
+       <size>
+        <width>55</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="text">
+       <string>80.0%</string>
+      </property>
+     </widget>
+    </item>
+   </layout>
   </widget>
   <widget class="QLabel" name="label_11">
    <property name="geometry">
     <rect>
      <x>9</x>
-     <y>326</y>
+     <y>442</y>
      <width>91</width>
      <height>16</height>
     </rect>
@@ -419,9 +679,9 @@
    <property name="geometry">
     <rect>
      <x>240</x>
-     <y>326</y>
+     <y>442</y>
      <width>401</width>
-     <height>248</height>
+     <height>190</height>
     </rect>
    </property>
    <layout class="QVBoxLayout" name="vbOptions">
@@ -457,20 +717,6 @@
      <widget class="QCheckBox" name="cbAutoRestart">
       <property name="text">
        <string>Auto-Restart on Bus-Off Condition</string>
-      </property>
-     </widget>
-    </item>
-    <item>
-     <widget class="QCheckBox" name="cbCustomBitrate">
-      <property name="text">
-       <string>Custom Bitrate + Sample Point</string>
-      </property>
-     </widget>
-    </item>
-    <item>
-     <widget class="QCheckBox" name="cbCustomFdBitrate">
-      <property name="text">
-       <string>Custom CAN FD Data Bitrate + Sample Point</string>
       </property>
      </widget>
     </item>

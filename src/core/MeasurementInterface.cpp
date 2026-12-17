@@ -33,10 +33,12 @@ MeasurementInterface::MeasurementInterface()
     _doConfigure(true),
     _enabled(true),
     _bitrate(500000),
-    _samplePoint(875),
+    _samplePoint(813),
+    _sjw(1),
     _isCanFD(false),
     _fdBitrate(2000000),
-    _fdSamplePoint(875),
+    _fdSamplePoint(800),
+    _fdSjw(1),
 
     _isListenOnlyMode(false),
     _isOneShotMode(false),
@@ -72,10 +74,12 @@ bool MeasurementInterface::loadXML(Backend &backend, QDomElement &el)
     _doConfigure = el.attribute("configure", "0").toInt() != 0;
 
     _bitrate = el.attribute("bitrate", "500000").toInt();
-    _samplePoint = el.attribute("sample-point", "875").toInt();
+    _samplePoint = el.attribute("sample-point", "813").toInt();
+    _sjw = el.attribute("sjw", "1").toUInt();
     _isCanFD = el.attribute("can-fd", "0").toInt() != 0;
     _fdBitrate = el.attribute("bitrate-fd", "500000").toInt();
-    _fdSamplePoint = el.attribute("sample-point-fd", "875").toInt();
+    _fdSamplePoint = el.attribute("sample-point-fd", "800").toInt();
+    _fdSjw = el.attribute("sjw-fd", "1").toUInt();
 
     _isListenOnlyMode = el.attribute("listen-only", "0").toInt() != 0;
     _isOneShotMode = el.attribute("one-shot", "0").toInt() != 0;
@@ -138,9 +142,11 @@ bool MeasurementInterface::saveXML(Backend &backend, QDomDocument &xml, QDomElem
 
     root.setAttribute("bitrate", _bitrate);
     root.setAttribute("sample-point", _samplePoint);
+    root.setAttribute("sjw", _sjw);
     root.setAttribute("can-fd", _isCanFD ? 1 : 0);
     root.setAttribute("bitrate-fd", _fdBitrate);
     root.setAttribute("sample-point-fd", _fdSamplePoint);
+    root.setAttribute("sjw-fd", _fdSjw);
 
     root.setAttribute("listen-only", _isListenOnlyMode ? 1 : 0);
     root.setAttribute("one-shot", _isOneShotMode ? 1 : 0);
@@ -268,6 +274,16 @@ void MeasurementInterface::setSamplePoint(int samplePoint)
     _samplePoint = samplePoint;
 }
 
+unsigned MeasurementInterface::sjw() const
+{
+    return _sjw;
+}
+
+void MeasurementInterface::setSjw(unsigned sjw)
+{
+    _sjw = sjw;
+}
+
 unsigned MeasurementInterface::fdBitrate() const
 {
     return _fdBitrate;
@@ -286,6 +302,16 @@ unsigned MeasurementInterface::fdSamplePoint() const
 void MeasurementInterface::setFdSamplePoint(unsigned fdSamplePoint)
 {
     _fdSamplePoint = fdSamplePoint;
+}
+
+unsigned MeasurementInterface::fdSjw() const
+{
+    return _fdSjw;
+}
+
+void MeasurementInterface::setFdSjw(unsigned sjw)
+{
+    _fdSjw = sjw;
 }
 
 bool MeasurementInterface::doAutoRestart() const

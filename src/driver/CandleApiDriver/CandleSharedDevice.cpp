@@ -85,7 +85,7 @@ void CandleSharedDevice::startReader()
                                                                      queuedFrame.timestampUs);
 
                 QMutexLocker lock(&queueMutex);
-                rxQueues[ch].append(queuedFrame);
+                rxQueues[ch].push_back(queuedFrame);
                 queueCond.wakeAll();
             } else {
                 log_error(QStringLiteral("CandleAPI: received frame for invalid channel %1").arg(static_cast<int>(ch)));
@@ -158,12 +158,13 @@ bool CandleSharedDevice::readFrame(uint8_t channel, CandleQueuedFrame &queuedFra
 {
     QMutexLocker lock(&queueMutex);
     const QDeadlineTimer deadline(timeout_ms);
-    while (rxQueues[channel].isEmpty()) {
+    while (rxQueues[channel].empty()) {
         if (!queueCond.wait(&queueMutex, deadline)) {
             return false;
         }
     }
-    queuedFrame = rxQueues[channel].takeFirst();
+    queuedFrame = rxQueues[channel].front();
+    rxQueues[channel].pop_front();
     return true;
 }
 

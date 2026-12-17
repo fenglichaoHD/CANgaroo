@@ -24,19 +24,26 @@
 #include "ui_TraceWindow.h"
 
 #include <QCheckBox>
+#include <QAbstractProxyModel>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDomDocument>
 #include <QHeaderView>
 #include <QScrollBar>
 #include <QSettings>
 #include <QSortFilterProxyModel>
+#include <QTreeView>
+#include <QVBoxLayout>
 
 #include "core/Backend.h"
 #include "core/BusTrace.h"
 #include "core/ThemeManager.h"
 #include "helpers/apphelpers.h"
 #include "window/ConditionalLoggingDialog/ConditionalLoggingDialog.h"
+#include "window/RawTxWindow/RawTxWindow.h"
 
 #include "AggregatedTraceViewModel.h"
+#include "BaseTraceViewModel.h"
 #include "DataColumnDelegate.h"
 #include "TraceFilterDialog.h"
 #include "TraceFilterModel.h"
@@ -158,6 +165,7 @@ TraceWindow::TraceWindow(QWidget *parent, Backend &backend) :
     connect(ui->TraceClearpushButton, &QPushButton::released, this, &TraceWindow::on_cbTraceClearpushButton);
     connect(ui->cbViewMode, &QComboBox::currentIndexChanged, this, &TraceWindow::on_cbViewMode_currentIndexChanged);
     connect(ui->filterButton, &QPushButton::clicked, this, &TraceWindow::openFilterDialog);
+    connect(ui->treeAgg, &QTreeView::doubleClicked, this, &TraceWindow::showMessageDetails);
 
     _scrollTimer.setInterval(100);
     _scrollTimer.setSingleShot(true);
@@ -175,6 +183,42 @@ TraceWindow::~TraceWindow()
         delete _viewModels[i];
         delete _altViewModels[i];
     }
+}
+
+void TraceWindow::showMessageDetails(const QModelIndex &index)
+{
+    QModelIndex sourceIndex = index;
+    QAbstractItemModel *model = ui->treeAgg->model();
+    while (auto *proxy = qobject_cast<QAbstractProxyModel *>(model)) {
+        sourceIndex = proxy->mapToSource(sourceIndex);
+        model = proxy->sourceModel();
+    }
+
+    auto *traceModel = qobject_cast<BaseTraceViewModel *>(model);
+    if (!traceModel || !sourceIndex.isValid()) {
+        return;
+    }
+
+    const BusMessage msg = traceModel->getMessage(sourceIndex);
+    if (msg.isErrorFrame()) {
+        return;
+    }
+
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Message Details"));
+    dialog.resize(900, 600);
+
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *messageView = new RawTxWindow(&dialog, *_backend);
+    messageView->setMessage(msg, QString(), msg.getInterfaceId(), _backend->findDbMessage(msg));
+    messageView->setReadOnly(true);
+    layout->addWidget(messageView);
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    dialog.exec();
 }
 
 void TraceWindow::retranslateUi()

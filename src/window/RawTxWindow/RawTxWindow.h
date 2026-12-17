@@ -46,6 +46,7 @@ protected:
 
 public slots:
     void setMessage(const BusMessage &msg, const QString &name, BusInterfaceId interfaceId, CanDbMessage *dbMsg = nullptr);
+    void setReadOnly(bool readOnly);
 
 signals:
     void messageUpdated(const BusMessage &msg);

@@ -134,6 +134,9 @@ public:
     /// Bitmask of supported capability_* flags.
     virtual uint32_t getCapabilities();
 
+    /// CAN controller clock used to calculate custom bit timing, if known.
+    virtual uint32_t getCanClockFrequency();
+
     /// Bitrate presets the driver supports (shown in the setup dialog).
     virtual QList<CanTiming> getAvailableBitrates();
 
@@ -185,7 +188,7 @@ public:
     /// Refresh cached counters from hardware; returns false on failure.
     virtual bool updateStatistics();
 
-    /// Reset all accumulated counters to zero.
+    /// Reset the accumulated bit count; drivers may also reset their own counters.
     virtual void resetStatistics() { _totalBits = 0; }
 
     /// Current bus-state code (one of the state_* constants).

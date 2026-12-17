@@ -22,5 +22,7 @@
         <file>assets/icons/help-about-symbolic.svg</file>
         <file>assets/icons/edit-clear-symbolic.svg</file>
         <file>assets/icons/drive-harddisk-usb-symbolic.svg</file>
+        <file>assets/icons/combobox-arrow-light.svg</file>
+        <file>assets/icons/combobox-arrow-dark.svg</file>
     </qresource>
 </RCC>

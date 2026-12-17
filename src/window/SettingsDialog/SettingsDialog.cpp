@@ -42,10 +42,10 @@ SettingsDialog::SettingsDialog(QSettings &settings, QActionGroup *languageGroup,
     auto *grpAppearance = new QGroupBox(tr("Appearance"), this);
     auto *formAppearance = new QFormLayout(grpAppearance);
 
-    m_nativeStylingCheck = new QCheckBox(tr("Use native system styling (GNOME/Adwaita)"), grpAppearance);
+    m_nativeStylingCheck = new QCheckBox(tr("Use native system styling"), grpAppearance);
     m_nativeStylingCheck->setToolTip(tr("Defer to the selected style and the desktop theme instead of "
                                         "applying CANgaroo's own palette and colors."));
-    m_nativeStylingCheck->setChecked(settings.value("ui/nativeStyling", true).toBool());
+    m_nativeStylingCheck->setChecked(settings.value("ui/nativeStyling", false).toBool());
     formAppearance->addRow(m_nativeStylingCheck);
 
     m_themeCombo = new QComboBox(grpAppearance);

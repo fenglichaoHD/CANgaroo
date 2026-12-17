@@ -58,6 +58,7 @@ public:
     unsigned getBitrate() override;
 
     uint32_t getCapabilities() override;
+    uint32_t getCanClockFrequency() override;
     QList<CanTiming> getAvailableBitrates() override;
 
     void open() override;
@@ -97,12 +98,17 @@ private:
     uint64_t _numTx;
     uint64_t _numTxErr;
     uint64_t _numRxOverruns;
+    std::atomic<uint64_t> _numTxLockTimeouts{0};
+    std::atomic<uint64_t> _numTxWriteFailures{0};
+    std::atomic<uint64_t> _numTxPendingOverflows{0};
+    std::atomic<uint64_t> _numTxUnmatchedEchoes{0};
 
     QList<CandleApiTiming> _timings;
     QList<CandleApiTiming> _fdTimings;
 
     bool setBitTiming(uint32_t bitrate, uint32_t samplePoint);
     bool setDataBitTiming(uint32_t bitrate, uint32_t samplePoint);
+    bool setCustomBitTiming(uint32_t timingValue, uint32_t sjw, bool isDataTiming);
 
     // Frames handed to the device, waiting for the echo that confirms they were
     // transmitted on the bus; only then are they shown as TX.

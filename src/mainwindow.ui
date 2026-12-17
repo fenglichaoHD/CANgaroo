@@ -53,14 +53,14 @@
       <item>
        <widget class="QPushButton" name="btnStartMeasurement">
         <property name="text">
-         <string>Start</string>
+         <string>Connect</string>
         </property>
        </widget>
       </item>
       <item>
        <widget class="QPushButton" name="btnStopMeasurement">
         <property name="text">
-         <string>Stop</string>
+         <string>Disconnect</string>
         </property>
        </widget>
       </item>
@@ -136,14 +136,6 @@
    </layout>
   </widget>
   <widget class="QMenuBar" name="menubar">
-   <property name="geometry">
-    <rect>
-     <x>0</x>
-     <y>0</y>
-     <width>1365</width>
-     <height>29</height>
-    </rect>
-   </property>
    <widget class="QMenu" name="menuFile">
     <property name="title">
      <string>&amp;File</string>
@@ -211,8 +203,6 @@
     <property name="title">
      <string>&amp;Trace</string>
     </property>
-    <addaction name="action_TraceClear"/>
-    <addaction name="separator"/>
     <addaction name="actionSave_Trace_to_file"/>
    </widget>
    <addaction name="menuFile"/>
@@ -336,14 +326,6 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+O</string>
-   </property>
-  </action>
-  <action name="action_TraceClear">
-   <property name="text">
-    <string>&amp;Clear</string>
-   </property>
-   <property name="shortcut">
-    <string>Esc</string>
    </property>
   </action>
   <action name="actionCan_Status_View">

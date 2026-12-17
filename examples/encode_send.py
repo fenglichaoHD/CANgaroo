@@ -59,7 +59,7 @@ print()
 
 # ---- encode by raw ID instead of name ----
 ambient_msg = cangaroo.encode(768, {   # 0x300 = AmbientData
-    "OutsideTemp": 21.5,   # degC
+    "OutsideTemp": 22.0,   # degC (1-degree resolution)
     "Humidity":    65.0,   # %
 })
 cangaroo.send(ambient_msg, interface_id=INTERFACE_ID)
@@ -84,8 +84,8 @@ print("\nDone.")
 DATA_ID = 0x1234
 counter = 0
 
-# Build the message from DBC signals (bytes 0 and 1 are reserved for E2E header)
-e2e_msg = cangaroo.encode("EngineData", {
+# Build an E2E-specific DBC message with the header in bytes 0 and 1
+e2e_msg = cangaroo.encode("EngineDataE2E", {
     "EngineSpeed": 3500.0,
     "EngineTemp":  90.0,
 })
@@ -93,11 +93,11 @@ e2e_msg = cangaroo.encode("EngineData", {
 # One-shot: write counter + CRC and send
 cangaroo.e2e_p2_protect(e2e_msg, data_id=DATA_ID, counter=counter)
 cangaroo.send(e2e_msg, interface_id=INTERFACE_ID)
-print(f"Sent E2E-protected EngineData: CRC=0x{e2e_msg.get_byte(0):02X}  "
+print(f"Sent E2E-protected EngineDataE2E: CRC=0x{e2e_msg.get_byte(0):02X}  "
       f"counter nibble=0x{e2e_msg.get_byte(1):02X}  {e2e_msg}")
 
 # Fine-grained: compute CRC manually and place it yourself
-e2e_msg2 = cangaroo.encode("EngineData", {"EngineSpeed": 1000.0, "EngineTemp": 25.0})
+e2e_msg2 = cangaroo.encode("EngineDataE2E", {"EngineSpeed": 1000.0, "EngineTemp": 25.0})
 e2e_msg2.set_byte(1, counter & 0x0F)                                   # write counter nibble first
 crc = cangaroo.e2e_p2_compute_crc(e2e_msg2, data_id=DATA_ID)           # compute CRC
 cangaroo.log(f"E2E P2 CRC: 0x{crc:02X}")

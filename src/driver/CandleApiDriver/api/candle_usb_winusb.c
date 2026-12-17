@@ -159,7 +159,8 @@ static int candle_scan_vidpid(wchar_t paths[][CANDLE_USB_PATH_LEN], int max, uin
                               int existing, candle_err_t *err)
 {
     wchar_t hwid_prefix[32];
-    _snwprintf(hwid_prefix, 32, L"USB\\VID_%04X&PID_%04X", vid, pid);
+    /* MinGW poisons _snwprintf/swprintf; use the suggested StringCchPrintfW */
+    StringCchPrintfW(hwid_prefix, 32, L"USB\\VID_%04X&PID_%04X", vid, pid);
 
     /* Enumerate USB device instances (not interfaces) so we can read hardware IDs. */
     HDEVINFO hdi = SetupDiGetClassDevs(NULL, L"USB", NULL,
@@ -276,6 +277,8 @@ int candle_usb_scan(wchar_t paths[][CANDLE_USB_PATH_LEN], int max, candle_err_t 
     /* VID/PID scan for devices whose device interface GUID is not in the list
      * above (e.g. CANnectivity which uses its own registered interface GUID). */
     static const struct { uint16_t vid; uint16_t pid; } VIDPIDS[] = {
+        { 0x1d50, 0x606f },  /* candleLight official VID/PID */
+        { 0x1d50, 0x608f },  /* gs_usb legacy (old kernels / CANable 1.0) */
         { 0x1209, 0xCA01 },  /* CANnectivity (electronut-labs) */
     };
     static const unsigned NUM_VIDPIDS = sizeof(VIDPIDS) / sizeof(VIDPIDS[0]);

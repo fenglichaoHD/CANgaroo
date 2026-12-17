@@ -907,21 +907,31 @@ PYBIND11_EMBEDDED_MODULE(cangaroo, m)
 // PythonEngine implementation
 // ---------------------------------------------------------------------------
 
-// Locates a Python standard library shipped alongside the executable and
-// returns the prefix to use as PYTHONHOME, or an empty string if none is
-// bundled. Checks both the portable layout used on Windows (<app>/lib/pythonX.Y,
-// next to the .exe) and the FHS layout used inside an AppImage, where the
-// binary lives in <prefix>/bin and the stdlib in <prefix>/lib/pythonX.Y.
-[[nodiscard]] static QString findBundledPythonHome()
+// Locates a Python installation with the same version as the linked runtime.
+static bool hasPythonStandardLibrary(const QString &prefix)
 {
-    const QString appDir = QCoreApplication::applicationDirPath();
+#ifdef Q_OS_WIN
+    const QString runtimeDll = QString("python%1%2.dll").arg(PY_MAJOR_VERSION).arg(PY_MINOR_VERSION);
+    const bool hasRuntimeDll =
+        QFileInfo::exists(QDir(prefix).filePath(runtimeDll)) ||
+        QFileInfo::exists(QDir(prefix).filePath(QStringLiteral("DLLs/") + runtimeDll));
+    return hasRuntimeDll &&
+        QFileInfo::exists(QDir(prefix).filePath(QStringLiteral("Lib/encodings/__init__.py")));
+#else
     const QString landmark = QString("lib/python%1.%2/os.py")
                                  .arg(PY_MAJOR_VERSION)
                                  .arg(PY_MINOR_VERSION);
+    return QFileInfo::exists(QDir(prefix).filePath(landmark));
+#endif
+}
+
+[[nodiscard]] static QString findBundledPythonHome()
+{
+    const QString appDir = QCoreApplication::applicationDirPath();
 
     for (const QString &prefix : { appDir, QDir::cleanPath(appDir + "/..") })
     {
-        if (QFileInfo::exists(QDir(prefix).filePath(landmark)))
+        if (hasPythonStandardLibrary(prefix))
         {
             return prefix;
         }
@@ -935,6 +945,12 @@ static QString findPythonHome()
     if (const QString bundled = findBundledPythonHome(); !bundled.isEmpty())
     {
         return bundled;
+    }
+
+    const QString configuredHome = qEnvironmentVariable("PYTHONHOME");
+    if (hasPythonStandardLibrary(configuredHome))
+    {
+        return configuredHome;
     }
 
 #ifndef Q_OS_WIN
@@ -954,7 +970,10 @@ static QString findPythonHome()
         {
             dir.cdUp();
         }
-        return dir.absolutePath();
+        if (hasPythonStandardLibrary(dir.absolutePath()))
+        {
+            return dir.absolutePath();
+        }
     }
 
     return {};
@@ -982,13 +1001,14 @@ struct EmbeddedInterpreter
 
     static bool prepareEnvironment()
     {
-        if (qEnvironmentVariableIsEmpty("PYTHONHOME"))
+        const QString home = findPythonHome();
+        if (!home.isEmpty())
         {
-            const QString home = findPythonHome();
-            if (!home.isEmpty())
-            {
-                qputenv("PYTHONHOME", home.toLocal8Bit());
-            }
+            qputenv("PYTHONHOME", home.toLocal8Bit());
+        }
+        else
+        {
+            qunsetenv("PYTHONHOME");
         }
         return true;
     }

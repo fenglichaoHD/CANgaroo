@@ -247,7 +247,6 @@ BusTrace *Backend::getTrace()
 void Backend::clearTrace()
 {
     _trace->clear();
-    emit onClearTraceRequested();
 }
 
 CanDbMessage *Backend::findDbMessage(const BusMessage &msg) const

@@ -24,7 +24,10 @@
 #include <chrono>
 #include <optional>
 
+#include <QBrush>
+#include <QColor>
 #include <QTreeWidgetItem>
+#include <QTreeWidget>
 #include <QHeaderView>
 #include <QTimer>
 #include <QDialog>
@@ -35,10 +38,35 @@
 #include "core/MeasurementNetwork.h"
 #include "core/MeasurementSetup.h"
 #include "core/MeasurementInterface.h"
+#include "core/ThemeManager.h"
 #include "driver/BusInterface.h"
 #include "driver/CanDriver.h"
 #include "window/RawTxWindow/RawTxWindow.h"
 #include <chrono>
+
+namespace
+{
+void applySelectedRowHighlight(QTreeWidget *tree)
+{
+    const bool dark = ThemeManager::instance().isDarkMode();
+    const QBrush selectedBackground(dark ? QColor(QStringLiteral("#315581"))
+                                         : QColor(QStringLiteral("#dceaff")));
+    const QBrush selectedForeground(dark ? QColor(Qt::white)
+                                         : QColor(QStringLiteral("#173b70")));
+
+    for (int i = 0; i < tree->topLevelItemCount(); ++i)
+    {
+        QTreeWidgetItem *row = tree->topLevelItem(i);
+        const QBrush background = row->isSelected() ? selectedBackground : QBrush();
+        const QBrush foreground = row->isSelected() ? selectedForeground : QBrush();
+        for (int column = 0; column < tree->columnCount(); ++column)
+        {
+            row->setBackground(column, background);
+            row->setForeground(column, foreground);
+        }
+    }
+}
+}
 
 TxGeneratorWindow::TxGeneratorWindow(QWidget *parent, Backend &backend) :
     ConfigurableWidget(parent),
@@ -81,6 +109,12 @@ TxGeneratorWindow::TxGeneratorWindow(QWidget *parent, Backend &backend) :
     connect(ui->treeActive, &QTreeWidget::itemDoubleClicked, this, &TxGeneratorWindow::treeActiveItemDoubleClicked);
 
     connect(ui->treeAvailable, &QTreeWidget::itemSelectionChanged, this, &TxGeneratorWindow::on_treeAvailable_itemSelectionChanged);
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this,
+            [this](ThemeManager::Theme)
+            {
+                applySelectedRowHighlight(ui->treeAvailable);
+                applySelectedRowHighlight(ui->treeActive);
+            });
 
     _bitMatrixWidget = new BitMatrixWidget(this);
     // REMOVED redundant addWidget to verticalLayoutTabLayout
@@ -98,19 +132,10 @@ TxGeneratorWindow::TxGeneratorWindow(QWidget *parent, Backend &backend) :
     ui->spinInterval->setSuffix(" ms");
     ui->spinInterval->setMinimumWidth(0);
 
-    ui->lineManualId->setInputMask("");
-    ui->lineManualId->setValidator(new QRegularExpressionValidator(QRegularExpression("^[0-9A-Fa-f]{0,8}$"), this));
-    ui->lineManualId->setText("001");
-    connect(ui->lineManualId, &QLineEdit::textChanged, this, [this](const QString &text){
-        if (text != text.toUpper()) {
-            int cursorPos = ui->lineManualId->cursorPosition();
-            ui->lineManualId->setText(text.toUpper());
-            ui->lineManualId->setCursorPosition(cursorPos);
-        }
-    });
-
     ui->treeActive->setSelectionMode(QAbstractItemView::ExtendedSelection);
     ui->treeAvailable->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    ui->treeActive->setSelectionBehavior(QAbstractItemView::SelectRows);
+    ui->treeAvailable->setSelectionBehavior(QAbstractItemView::SelectRows);
     ui->btnAddToList->setEnabled(false);
 
     // Fit columns to content; let Name column stretch
@@ -349,6 +374,7 @@ void TxGeneratorWindow::on_lineEditSearchAvailable_textChanged(const QString &te
 void TxGeneratorWindow::on_treeAvailable_itemSelectionChanged()
 {
     ui->btnAddToList->setEnabled(!ui->treeAvailable->selectedItems().isEmpty());
+    applySelectedRowHighlight(ui->treeAvailable);
 
     QTreeWidgetItem *item = ui->treeAvailable->currentItem();
     if (item && _bitMatrixWidget) {
@@ -409,22 +435,23 @@ void TxGeneratorWindow::on_btnAddToList_released()
 
 void TxGeneratorWindow::on_btnAddManual_released()
 {
-    bool ok;
-    uint32_t id = ui->lineManualId->text().toUInt(&ok, 16);
-    if (!ok) return;
-
     CyclicMessage cm;
     cm.msg = BusMessage(); // Ensure fresh instance
-    cm.msg.setId(id);
-    cm.msg.setLength(ui->spinManualDlc->value());
-    cm.msg.setExtended(id > 0x7FF || ui->lineManualId->text().length() > 3);
-    cm.msg.setFD(ui->spinManualDlc->value() > 8);
+    cm.msg.setId(0x001);
+    cm.msg.setLength(8);
+    cm.msg.setExtended(false);
+    cm.msg.setFD(false);
     cm.name = "Manual";
     cm.interval = ui->spinInterval->value();
     cm.enabled = false;
     cm.nextDue = {};
     cm.interfaceId = static_cast<BusInterfaceId>(ui->comboBoxInterface->currentData().toUInt());
+    cm.interfaceName = ui->comboBoxInterface->currentText();
     cm.dbMsg = nullptr;
+
+    if (!editCyclicMessage(cm, tr("Add Manual Message"))) {
+        return;
+    }
 
     _cyclicMessages.append(cm);
     updateActiveList();
@@ -564,6 +591,7 @@ void TxGeneratorWindow::on_treeAvailable_itemDoubleClicked(QTreeWidgetItem *item
 
 void TxGeneratorWindow::on_treeActive_itemSelectionChanged()
 {
+    applySelectedRowHighlight(ui->treeActive);
     isLoading = true;
     QList<QTreeWidgetItem*> selected = ui->treeActive->selectedItems();
     if (!selected.isEmpty()) {
@@ -612,9 +640,15 @@ void TxGeneratorWindow::treeActiveItemDoubleClicked(QTreeWidgetItem *item, int c
     if (row < 0 || row >= _cyclicMessages.size()) { return; }
 
     CyclicMessage &cm = _cyclicMessages[row];
+    if (editCyclicMessage(cm, tr("Edit Message: %1 - %2").arg(item->text(1), cm.name))) {
+        updateRowUI(row);
+    }
+}
 
+bool TxGeneratorWindow::editCyclicMessage(CyclicMessage &cm, const QString &title)
+{
     QDialog dlg(this);
-    dlg.setWindowTitle(tr("Edit Message: %1 - %2").arg(item->text(1), cm.name));
+    dlg.setWindowTitle(title);
     dlg.resize(750, 480);
 
     auto *layout = new QVBoxLayout(&dlg);
@@ -644,13 +678,14 @@ void TxGeneratorWindow::treeActiveItemDoubleClicked(QTreeWidgetItem *item, int c
         }
     });
 
-    if (dlg.exec() == QDialog::Accepted)
-    {
-        cm.msg           = editedMsg;
-        cm.interfaceId   = editedInterfaceId;
-        cm.interfaceName = editedInterfaceName;
-        updateRowUI(row);
+    if (dlg.exec() != QDialog::Accepted) {
+        return false;
     }
+
+    cm.msg = editedMsg;
+    cm.interfaceId = editedInterfaceId;
+    cm.interfaceName = editedInterfaceName;
+    return true;
 }
 
 void TxGeneratorWindow::on_treeActive_itemChanged(QTreeWidgetItem *item, int column)
@@ -829,6 +864,7 @@ void TxGeneratorWindow::updateActiveList()
         }
     }
     ui->treeActive->blockSignals(false);
+    applySelectedRowHighlight(ui->treeActive);
 }
 
 void TxGeneratorWindow::updateRowUI(int row)

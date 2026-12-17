@@ -57,6 +57,7 @@ public:
 
 protected:
     void retranslateUi() override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private slots:
     void beginMeasurement();
@@ -70,12 +71,21 @@ private:
     Backend &_backend;
 
     Backend &backend();
+    void positionClearButton();
     QTimer *_timer;
     QTimer *_stopTimer;
 
     struct InterfaceStats {
         uint64_t lastBits;
         qint64 lastTime;
+    };
+    struct CounterBaseline {
+        qint64 rxFrames{0};
+        qint64 rxErrors{0};
+        qint64 rxOverruns{0};
+        qint64 txFrames{0};
+        qint64 txErrors{0};
+        qint64 txDropped{0};
     };
     struct InterfaceRow {
         BusInterface *intf;
@@ -86,6 +96,7 @@ private:
 
     QMap<void*, InterfaceStats> _lastStats;
     QMap<BusInterface*, unsigned> _effectiveBitrates;
+    QMap<BusInterface*, CounterBaseline> _counterBaselines;
 
     virtual QSize sizeHint() const override;
 };
